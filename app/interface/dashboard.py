@@ -7,6 +7,7 @@ from app.database.db import initialize, save_run, list_runs, summary
 from app.modules.api_tester import execute_request, parse_json_object
 from app.modules.web_tester import check_website
 from app.modules.reports import export_html
+from app.database.qa_repository import initialize_qa, create_case, list_cases, create_defect, list_defects
 
 class LeonardoQALab:
     def __init__(self, root):
@@ -17,6 +18,7 @@ class LeonardoQALab:
         self.c = {"bg":"#101522","side":"#171F30","panel":"#1D293B","blue":"#38A8F5","white":"#F4F7FC","muted":"#A3AEC2","green":"#43C59E","red":"#FF6B6B"}
         root.configure(bg=self.c["bg"])
         initialize()
+        initialize_qa()
         self._style()
         self._layout()
         self.dashboard()
@@ -35,7 +37,7 @@ class LeonardoQALab:
         self.main.pack(side="right", fill="both", expand=True)
         tk.Label(self.side, text="LEONARDO", font=("Segoe UI", 20, "bold"), fg=self.c["white"], bg=self.c["side"]).pack(anchor="w", padx=20, pady=(28, 0))
         tk.Label(self.side, text="QA LAB  /  v1.0", font=("Segoe UI", 9, "bold"), fg=self.c["blue"], bg=self.c["side"]).pack(anchor="w", padx=21, pady=(2, 28))
-        for label, action in [("Dashboard", self.dashboard), ("API Testing", self.api_page), ("Web Testing", self.web_page), ("Histórico", self.history), ("Relatórios", self.report)]:
+        for label, action in [("Dashboard", self.dashboard), ("API Testing", self.api_page), ("Web Testing", self.web_page), ("Histórico", self.history), ("Relatórios", self.report), ("Casos QA", self.qa_cases), ("Defeitos", self.qa_defects)]:
             tk.Button(self.side, text="   " + label, command=action, anchor="w", font=("Segoe UI", 11), fg=self.c["white"], bg=self.c["side"], activebackground="#263750", activeforeground=self.c["blue"], relief="flat", bd=0, padx=12, pady=13, cursor="hand2").pack(fill="x", padx=8, pady=2)
         tk.Frame(self.side, bg="#344258", height=1).pack(fill="x", padx=16, pady=22)
         tk.Label(self.side, text="DESENVOLVIDO POR", font=("Segoe UI", 8, "bold"), fg=self.c["muted"], bg=self.c["side"]).pack(anchor="w", padx=20)
@@ -180,3 +182,39 @@ def run_app():
     root = tk.Tk()
     LeonardoQALab(root)
     root.mainloop()
+
+    def qa_cases(self):
+        self.clear()
+        self.heading("Casos de teste", "Gerencie cenários, prioridades e resultados esperados.")
+        p=tk.Frame(self.main,bg=self.c["panel"],padx=16,pady=14); p.pack(fill="x",padx=28,pady=8)
+        self.ct=tk.Entry(p,bg="#111A29",fg=self.c["white"],insertbackground="white"); self.ct.insert(0,"Título do caso"); self.ct.pack(fill="x",pady=5,ipady=7)
+        self.co=tk.Entry(p,bg="#111A29",fg=self.c["white"],insertbackground="white"); self.co.insert(0,"Objetivo"); self.co.pack(fill="x",pady=5,ipady=7)
+        self.ce=tk.Entry(p,bg="#111A29",fg=self.c["white"],insertbackground="white"); self.ce.insert(0,"Resultado esperado"); self.ce.pack(fill="x",pady=5,ipady=7)
+        self.cp=ttk.Combobox(p,values=["Low","Medium","High","Critical"],state="readonly"); self.cp.set("Medium"); self.cp.pack(anchor="w",pady=5)
+        self.button(p,"＋ CADASTRAR CASO",self.add_qa_case).pack(anchor="w",pady=6)
+        self.qt=ttk.Treeview(self.main,columns=("id","title","priority","status","expected"),show="headings")
+        for c,l,w in [("id","ID",50),("title","Caso",250),("priority","Prioridade",100),("status","Status",100),("expected","Esperado",300)]: self.qt.heading(c,text=l); self.qt.column(c,width=w)
+        self.qt.pack(fill="both",expand=True,padx=28,pady=12); self.refresh_qa_cases()
+    def refresh_qa_cases(self):
+        for x in self.qt.get_children(): self.qt.delete(x)
+        for x in list_cases(): self.qt.insert("","end",values=(x["id"],x["title"],x["priority"],x["status"],x["expected"]))
+    def add_qa_case(self):
+        try:
+            create_case(self.ct.get(),objective=self.co.get(),expected=self.ce.get(),priority=self.cp.get())
+            self.refresh_qa_cases(); messagebox.showinfo("QA","Caso cadastrado.")
+        except Exception as e: messagebox.showerror("QA",str(e))
+    def qa_defects(self):
+        self.clear(); self.heading("Defeitos", "Registre e classifique defeitos encontrados nos testes.")
+        p=tk.Frame(self.main,bg=self.c["panel"],padx=16,pady=14); p.pack(fill="x",padx=28,pady=8)
+        self.dt=tk.Entry(p,bg="#111A29",fg=self.c["white"],insertbackground="white"); self.dt.insert(0,"Título do defeito"); self.dt.pack(fill="x",pady=5,ipady=7)
+        self.dd=tk.Entry(p,bg="#111A29",fg=self.c["white"],insertbackground="white"); self.dd.insert(0,"Descrição e passos para reproduzir"); self.dd.pack(fill="x",pady=5,ipady=7)
+        self.ds=ttk.Combobox(p,values=["Low","Medium","High","Critical"],state="readonly"); self.ds.set("Medium"); self.ds.pack(anchor="w",pady=5)
+        self.button(p,"＋ REGISTRAR DEFEITO",self.add_qa_defect).pack(anchor="w",pady=6)
+        self.qd=ttk.Treeview(self.main,columns=("id","title","severity","status","description"),show="headings")
+        for c,l,w in [("id","ID",50),("title","Defeito",220),("severity","Severidade",100),("status","Status",90),("description","Descrição",330)]: self.qd.heading(c,text=l); self.qd.column(c,width=w)
+        self.qd.pack(fill="both",expand=True,padx=28,pady=12)
+        for x in list_defects(): self.qd.insert("","end",values=(x["id"],x["title"],x["severity"],x["status"],x["description"]))
+    def add_qa_defect(self):
+        try:
+            create_defect(self.dt.get(),self.dd.get(),self.ds.get()); messagebox.showinfo("QA","Defeito registrado."); self.qa_defects()
+        except Exception as e: messagebox.showerror("QA",str(e))

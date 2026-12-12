@@ -1,35 +1,38 @@
-# Leonardo QA Lab
+# Leonardo QA Lab — Professional Edition
+**Plataforma de qualidade de software** desenvolvida por **Leonardo Estevão Alves**.
 
-**Advanced Software Testing Platform** — projeto de portfólio de **Leonardo Estevão Alves**.
+Aplicação desktop Python para testes HTTP/API, autenticação, assertions automatizadas, coleções reutilizáveis, gerenciamento de casos de teste e rastreamento de defeitos.
 
-Aplicação desktop em Python com interface Tkinter para executar requisições HTTP reais, validar APIs, verificar disponibilidade básica de sites, registrar execuções em SQLite e exportar relatórios HTML.
-
-## Funcionalidades
-- Dashboard com métricas de testes.
-- API Testing: GET, POST, PUT, PATCH e DELETE, corpo JSON opcional, status HTTP, tempo de resposta e conteúdo recebido.
-- Web Testing: verificação básica de disponibilidade HTTP.
-- Histórico local em SQLite.
-- Exportação de relatório HTML.
-- Testes automatizados com pytest.
+## Recursos
+- API Engine: GET, POST, PUT, PATCH, DELETE, HEAD e OPTIONS; headers, query params, JSON, timeout e latência.
+- Autenticação Bearer, Basic Auth e API Key em header ou query. Credenciais são usadas em memória e não são persistidas automaticamente.
+- Assertions de status HTTP, tempo máximo, headers e JSON path (`$.data.id`, `$.items[0].name`).
+- Variáveis `{{nome}}` em URL, headers, parâmetros e body.
+- Coleções JSON versionadas para repetir cenários.
+- Casos de teste com prioridade/status e registro de defeitos por severidade.
+- Histórico SQLite e relatórios HTML.
+- Testes unitários e integração com servidor HTTP local; CI em Windows/Linux e Python 3.11–3.13.
 
 ## Instalação (Windows)
 ```powershell
 py -m venv .venv
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python main.py
 ```
-
 ## Testes
 ```powershell
-python -m pytest -v
+python -m pytest -v --cov=app --cov-report=term-missing
 ```
-
 ## Estrutura
-`main.py` inicia a aplicação. O código fica em `app/interface`, `app/modules` e `app/database`; os testes ficam em `tests/`.
+- `app/modules/api_engine.py`: motor HTTP e assertions.
+- `app/modules/collections.py`: coleções JSON.
+- `app/database/qa_repository.py`: casos, planos e defeitos.
+- `app/interface/dashboard.py`: interface desktop.
+- `tests/`: testes unitários e de integração.
 
-## Uso responsável
-Teste somente APIs e sites próprios, de demonstração ou para os quais você tenha autorização. A aplicação realiza requisições HTTP reais; não envie credenciais nem dados sensíveis.
+## Segurança
+Use somente APIs e ambientes autorizados. TLS é validado por padrão. Não compartilhe coleções contendo tokens ou senhas e não desative TLS em produção.
 
 ## Autor
-**Leonardo Estevão Alves** · Python · QA · Testes de API · Automação · Desenvolvimento de software
+**Leonardo Estevão Alves** · Bacharel em Sistemas de Informação · QA · Python · Testes de API
